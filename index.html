@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JVM Revision Quiz</title>
+<meta name="claude:search" content="An interactive revision quiz for trainees on Java bytecode and the Java Virtual Machine. Learners answer multiple-choice questions on the compiler, .class files, class loader, bytecode verifier, execution engine and garbage collector, then put the Java execution flow in the right order. Coloured blocks echo a classic JVM diagram, with instant feedback, explanations and a final score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly classroom drill, clear and quick.
+   IDEA: the JVM diagram's stacked coloured blocks become the quiz's progress pipeline.
+   PICTURE: the question card itself, under a five-block execution-flow strip that lights up.
+   COLOUR/TYPE: diagram's orange, blue, green, red, charcoal on white; Archivo throughout.
+   LAYOUT: one centred column, max 760px; quiz first, then the ordering challenge. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111315);--ink:light-dark(#17191c,#eef0f2);--mute:light-dark(#5d6470,#a3aab5);--line:light-dark(#e2e5ea,#2b2f35);--card:light-dark(#f6f7f9,#1a1d21);
+--src:#e8791c;--jc:#1f6fd1;--bc:#2e9b47;--jvm:#d63a2f;--hw:#3a3f46;--ok:#2e9b47;--bad:#d63a2f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;font-weight:800}
+p{margin:0 0 12px}.mute{color:var(--mute)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--jc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:22px 0 26px}
+.blk{border-radius:8px;padding:10px 6px;color:#fff;font-weight:600;font-size:13px;text-align:center;line-height:1.2;opacity:.28;transition:opacity .4s,transform .4s}
+.blk.on{opacity:1;transform:translateY(-2px)}
+.blk small{display:block;font-weight:400;opacity:.9;font-size:13px}
+@media(max-width:520px){.blk small{display:none}.blk{font-size:13px;padding:10px 2px}}
+</style>
+<h1>JVM revision: how Java code runs</h1>
+<p class="mute">12 quick questions on bytecode and the Java Virtual Machine, then put the execution flow in order. Each block lights up as you progress.</p>
+<div class="flow" id="flow">
+  <div class="blk" style="background:var(--src)">Source<small>.java</small></div>
+  <div class="blk" style="background:var(--jc)">Compiler<small>javac</small></div>
+  <div class="blk" style="background:var(--bc)">Bytecode<small>.class</small></div>
+  <div class="blk" style="background:var(--jvm)">JVM<small>Win / Linux / macOS</small></div>
+  <div class="blk" style="background:var(--hw)">Hardware<small>CPU</small></div>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px)}
+.top{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;background:var(--jc);transition:width .3s}
+.q{font-size:clamp(19px,2.6vw,23px);font-weight:700;line-height:1.3;margin:0 0 16px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--jc)}
+.opt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-size:14px}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opt.ok b{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg))}
+.opt.bad b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:10px;border-left:5px solid var(--ok);background:var(--bg)}
+.fb.no{border-left-color:var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{min-height:44px;padding:10px 20px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hint{font-size:14px;color:var(--mute);margin-top:10px}
+.big{font-size:clamp(44px,9vw,72px);font-weight:800;line-height:1;margin:6px 0 4px}
+.rev{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.rev li{padding:10px 12px;border-radius:8px;background:var(--bg);border-left:4px solid var(--bad);font-size:15px}
+</style>
+<section class="card" id="quiz" aria-live="polite"></section>
+
+<style>
+.part2{margin-top:36px}
+.pool,.slots{display:grid;gap:8px}
+.pool{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:14px 0}
+.chip{min-height:48px;border-radius:10px;border:0;color:#fff;font-weight:600;padding:8px 10px}
+.chip:disabled{opacity:.2;cursor:default}
+.slot{display:flex;align-items:center;gap:10px;min-height:48px;border:2px dashed var(--line);border-radius:10px;padding:6px 12px;color:var(--mute)}
+.slot.filled{border-style:solid;color:#fff;font-weight:600}
+.slot span{flex:none;width:24px;font-weight:800}
+.slot.ok{outline:3px solid var(--ok);outline-offset:2px}
+.slot.bad{outline:3px solid var(--bad);outline-offset:2px}
+</style>
+<section class="part2 card" id="order">
+  <h2>Part 2: Put the execution flow in order</h2>
+  <p class="mute">Tap the blocks in the order Java code travels, from what you write to what actually runs it.</p>
+  <div class="pool" id="pool"></div>
+  <div class="slots" id="slots"></div>
+  <div class="row"><button class="btn" id="chk">Check order</button><button class="btn ghost" id="undo">Undo</button><button class="btn ghost" id="clr">Reset</button></div>
+  <div id="ofb"></div>
+</section>
+
+<p class="hint">Tip: share this page's link with trainees. Answers are shuffled each attempt.</p>
+</div>
+
+<script>
+{
+const Q=[
+{q:"What file extension does Java source code use?",a:".java",w:[".class",".jvm",".exe"],e:"You write source code in a .java file, e.g. HelloWorld.java."},
+{q:"Which tool turns HelloWorld.java into bytecode?",a:"The Java compiler (javac)",w:["The Garbage Collector","The Class Loader","The operating system"],e:"javac compiles .java source into .class bytecode."},
+{q:"Compiling HelloWorld.java produces which file?",a:"HelloWorld.class",w:["HelloWorld.exe","HelloWorld.jar only","HelloWorld.java.bak"],e:"The compiler's output is a .class file containing bytecode."},
+{q:"What is Java bytecode?",a:"Compiled intermediate code that runs on the JVM",w:["Native machine code for one CPU","Human-readable source code","A script the OS runs directly"],e:"Bytecode sits between source and machine code: it is not machine-readable by the CPU, so the JVM runs it."},
+{q:"Which statement about bytecode is TRUE?",a:"The same .class file can run on Windows, macOS and Linux",w:["It must be recompiled for each OS","The CPU executes it directly","It only runs on Windows"],e:"Bytecode is platform independent: any OS with a JVM can run it."},
+{q:"Which JVM component loads .class files into memory?",a:"Class Loader",w:["Execution Engine","Garbage Collector","Bytecode Verifier"],e:"The Class Loader finds and loads classes into the JVM."},
+{q:"Which component checks bytecode is valid and safe before it runs?",a:"Bytecode Verifier",w:["Class Loader","Garbage Collector","javac"],e:"The Bytecode Verifier checks the code follows JVM rules, protecting against corrupt or malicious bytecode."},
+{q:"Which component actually runs (executes) the bytecode?",a:"Execution Engine",w:["Class Loader","Bytecode Verifier","Garbage Collector"],e:"The Execution Engine translates bytecode into machine instructions (interpreter + JIT compiler)."},
+{q:"Which component frees memory from objects no longer in use?",a:"Garbage Collector",w:["Execution Engine","Class Loader","Bytecode Verifier"],e:"The Garbage Collector handles memory management automatically, so you don't free memory by hand."},
+{q:"Which of these is NOT a job of the JVM?",a:"Compiling .java source into bytecode",w:["Executing code","Managing memory","Making Java platform independent"],e:"Compiling is javac's job, before the JVM is involved. The JVM executes, manages memory and gives platform independence."},
+{q:"Is the JVM itself platform independent?",a:"No: each OS has its own JVM, but they all run the same bytecode",w:["Yes: one JVM binary runs on every OS","Yes: the JVM is written in bytecode","No: so Java code must be rewritten per OS"],e:"Bytecode is portable; the JVM is not. That's why there are JVMs for Windows, Linux and macOS."},
+{q:"Java's famous slogan, made possible by bytecode + the JVM, is…",a:"Write Once, Run Anywhere",w:["Compile Once, Debug Everywhere","Code Fast, Run Native","One OS, One Language"],e:"Write Once, Run Anywhere: compile once to bytecode, run on any machine with a JVM."}
+];
+const FLOW=[["Java Source Code (.java)","--src"],["Java Compiler (javac)","--jc"],["Bytecode (.class)","--bc"],["Java Virtual Machine (JVM)","--jvm"],["Hardware","--hw"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const blks=[...document.querySelectorAll('.blk')];
+const light=n=>blks.forEach((b,i)=>b.classList.toggle('on',i<n));
+const box=document.getElementById('quiz');
+let order,idx,score,missed,opts;
+
+function start(){order=shuf(Q);idx=0;score=0;missed=[];render()}
+function render(){
+  const it=order[idx];opts=shuf([it.a,...it.w]);
+  light(Math.min(5,Math.round(idx/order.length*5)));
+  box.innerHTML=`<div class="top"><span>Question ${idx+1} of ${order.length}</span><span>Score: ${score}</span></div>
+  <div class="bar"><i style="width:${idx/order.length*100}%"></i></div>
+  <p class="q">${esc(it.q)}</p>
+  <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${"ABCD"[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+  <div id="fb"></div>`;
+  box.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>pick(+b.dataset.i)));
+}
+function pick(i){
+  const it=order[idx],right=opts[i]===it.a;
+  if(right)score++;else missed.push(it);
+  box.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=true;if(opts[k]===it.a)b.classList.add('ok');else if(k===i)b.classList.add('bad')});
+  const last=idx===order.length-1;
+  document.getElementById('fb').innerHTML=`<div class="fb ${right?'':'no'}"><strong>${right?'Correct!':'Not quite.'}</strong>${esc(it.e)}</div>
+  <div class="row"><button class="btn" id="next">${last?'See my score':'Next question'}</button></div>`;
+  const n=document.getElementById('next');n.focus();
+  n.addEventListener('click',()=>{if(last)done();else{idx++;render()}});
+}
+function done(){
+  light(5);
+  const pct=Math.round(score/order.length*100);
+  const msg=pct===100?'Perfect! You know your JVM.':pct>=75?'Great work: review the few you missed.':pct>=50?'Good start: revisit the JVM components.':'Worth another look at the diagram, then try again.';
+  box.innerHTML=`<div class="bar"><i style="width:100%"></i></div><h2>Your score</h2>
+  <div class="big">${score} / ${order.length}</div><p>${msg}</p>
+  ${missed.length?`<p class="mute">Review these:</p><ul class="rev">${missed.map(m=>`<li><strong>${esc(m.q)}</strong><br>${esc(m.a)}</li>`).join('')}</ul>`:''}
+  <div class="row"><button class="btn" id="again">Try again</button><button class="btn ghost" id="go2">Go to Part 2</button></div>`;
+  document.getElementById('again').addEventListener('click',start);
+  document.getElementById('go2').addEventListener('click',()=>document.getElementById('order').scrollIntoView({behavior:'smooth'}));
+}
+
+const pool=document.getElementById('pool'),slots=document.getElementById('slots'),ofb=document.getElementById('ofb');
+let chosen=[],poolOrder=[];
+function resetOrder(){chosen=[];poolOrder=shuf(FLOW.map((_,i)=>i));drawOrder()}
+function drawOrder(){
+  pool.innerHTML=poolOrder.map(i=>`<button class="chip" data-i="${i}" style="background:var(${FLOW[i][1]})" ${chosen.includes(i)?'disabled':''}>${esc(FLOW[i][0])}</button>`).join('');
+  slots.innerHTML=FLOW.map((_,k)=>{const c=chosen[k];return c===undefined?`<div class="slot"><span>${k+1}</span>Tap a block…</div>`:`<div class="slot filled" style="background:var(${FLOW[c][1]})"><span>${k+1}</span>${esc(FLOW[c][0])}</div>`}).join('');
+  pool.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{chosen.push(+b.dataset.i);ofb.innerHTML='';drawOrder()}));
+}
+document.getElementById('undo').addEventListener('click',()=>{chosen.pop();ofb.innerHTML='';drawOrder()});
+document.getElementById('clr').addEventListener('click',()=>{ofb.innerHTML='';resetOrder()});
+document.getElementById('chk').addEventListener('click',()=>{
+  if(chosen.length<FLOW.length){ofb.innerHTML=`<div class="fb no"><strong>Not finished yet</strong>Place all ${FLOW.length} blocks first.</div>`;return}
+  const s=[...slots.children];let ok=0;
+  chosen.forEach((c,k)=>{const r=c===k;if(r)ok++;s[k].classList.add(r?'ok':'bad')});
+  ofb.innerHTML=ok===FLOW.length?`<div class="fb"><strong>Spot on!</strong>You write .java → javac compiles it → .class bytecode → the JVM for your OS runs it → on the hardware. Write Once, Run Anywhere.</div>`
+  :`<div class="fb no"><strong>${ok} of ${FLOW.length} in the right place.</strong>Hint: you start with what you type, and finish with the physical machine. Press Reset to try again.</div>`;
+});
+
+start();resetOrder();
+}
+</script>
+</body>
+</html>
